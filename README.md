@@ -148,3 +148,132 @@ Huge thanks to everyone whose PRs, debugging, DRED/RGD captures, and hardware te
 
 Licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE).
 
+---
+
+# 附录：本仓库的增量贡献（学院活动提交说明）
+
+> 本节由本 fork 的参与者追加，用于说明本次开源改进项目的来源、增量内容与合规声明。上游 README 的内容未作删改。
+
+## 项目简介
+
+[larp](https://github.com/gamingwithhomie/larp) 是 [VIctory](https://github.com/Marvisak/VIctory) 的社区增强 fork，一个让 Xbox Series 主机游戏在 Windows 上原生运行的兼容层（游戏文件由用户自备）。本仓库是参与者（GitHub: `1aidzz`）的个人 fork，用于提交一次小范围的增量改进：**把 VIctory / Darner 启动器的键位配置迁移到 larp 的 `controls.ini`**。
+
+## 功能说明（本次增量）
+
+### 增量文件清单
+
+| 文件 | 性质 |
+|---|---|
+| `tools/bindings-migrate/migrate-bindings.ps1` | 新增。`bindings.ini` → `controls.ini` 迁移脚本（PowerShell 5.1，无第三方依赖） |
+| `tools/bindings-migrate/fixtures/victory-nvidia-bindings.ini` | 新增。真实的 VIctory-NVIDIA `bindings.ini` 样例，用于自检 |
+| `tools/bindings-migrate/README.md` | 新增。工具说明 |
+| `docs/controls-and-input.md` | 修改。新增 “Migrating a VIctory / Darner `bindings.ini`” 一节 |
+
+未修改任何 Rust 源码、着色器或启动脚本。**着色器 / 管线缓存影响：NONE。**
+
+### 解决的实际问题
+
+1. **larp 事实上直接接受 VIctory / Darner 的键名，但没有任何文档说明。** `controls.ini` 的解析器同时接受 larp 自己的名字（`sprint`、`jump`、`enter_vehicle`…）和 `bindings.ini` 的名字（`A`、`B`、`X`、`Y`、`LB`、`RB`、`LS`、`RS`、`Menu`、`View`、`DpadUp`、`MoveUp`…），并支持 `A = Shift, Enter` 这种逗号分隔的多键值。这一点只存在于 `crates/larp-hle/src/modules/gameinput/mouse.rs` 的源码注释里，`docs/` 下查不到。用户把 `bindings.ini` 改名成 `controls.ini` 之后会以为必须逐条改写。
+
+2. **`bindings.ini` 里有三项不能直接照搬，而且从文件本身看不出来。**
+
+   | `bindings.ini` 里的写法 | 为什么不能照搬 |
+   |---|---|
+   | `Sensitivity = 0.135` | VIctory 的灵敏度单位是“8 ms 轮询间隔内每个光标像素对应的摇杆偏转量”；larp 的 `sensitivity` 是普通倍率，`1.0` 约等于每秒 800 个计数时摇杆满偏转。两者量纲不同，数值搬过去是错的。 |
+   | `RT = Mouse1` / `LT = Mouse2` | larp 在鼠标被捕获时已经自行把左 / 右键当作右 / 左扳机，并保留 `shoot_key` / `aim_key` 作为键盘后备键。把扳机绑到鼠标键会顶掉这些后备键；开了 `keyboard_driving = 1` 之后还会让鼠标无法在车里加速 / 刹车，因为驾驶覆盖逻辑只从键盘状态读取扳机键。 |
+   | 用 `W` / `S` 开车 | 这不是键位。VIctory 无条件生效，larp 需要 `keyboard_driving = 1`；不开的话 `W` / `S` 在车里只是推左摇杆。 |
+
+3. **命名陷阱。** `a` 是 A 键、`ls` 是左摇杆下压（L3），所以 `A = Shift` 按的是 A，而 `LS = Shift` 按的是 L3。同一份 `bindings.ini` 在两个启动器里含义不同，迁移时需要说明。
+
+### 迁移脚本的行为
+
+- 键名原样透传，不做改写。
+- 值按 larp `parse_vk` 接受的键名白名单校验；larp 不认识的键名、无法解析的键值一律**报告并丢弃**，而不是静默写进输出。
+- 每一处丢弃都以注释形式写进输出的 `controls.ini`，说明原因。
+- 默认拒绝覆盖已存在的 `controls.ini`，需要 `-Force`。
+- 输出是确定性的（不含时间戳）、UTF-8 无 BOM，重复运行结果一致。
+- `-SelfCheck` 针对样例文件跑 16 项断言。
+
+## 使用方式
+
+**方式一：脚本迁移（推荐）**，游戏关闭状态下，在仓库根目录执行：
+
+```powershell
+.\tools\bindings-migrate\migrate-bindings.ps1 `
+    -InputPath "$env:LOCALAPPDATA\victory\bindings.ini" `
+    -OutputPath "C:\path\to\Larp\controls.ini" -KeyboardDriving
+```
+
+`-KeyboardDriving` 会额外写入 `keyboard_driving = 1`，让 `W` / `S` 在驾驶位充当油门 / 刹车。`-Force` 允许覆盖已有文件。`.\tools\bindings-migrate\migrate-bindings.ps1 -SelfCheck` 可单独跑自检。
+
+**方式二：手动。** 把 `bindings.ini` 复制为 `Larp\controls.ini`，删掉 `Sensitivity`、`RT`、`LT` 三行，按需加上 `keyboard_driving = 1`，重启游戏。
+
+larp 每次启动都会读取 `controls.ini`；游戏内编辑器（`F10 → Controls`）会原地重写该文件并保留注释。
+
+## 技术栈
+
+| 层 | 技术 |
+|---|---|
+| 上游项目 | Rust（cargo workspace，多 crate）、D3D12、DXC 着色器编译、PowerShell 启动脚本 |
+| 本次增量 | PowerShell 5.1 脚本（`Set-StrictMode -Version Latest`，无第三方模块依赖，不参与 cargo workspace）+ Markdown 文档 |
+
+## 运行环境与启动步骤
+
+**环境要求**
+
+- Windows 10 / 11 x64
+- Windows PowerShell 5.1 或更高
+- 一个已解压并配置好的 `Larp\` 文件夹（上游 FULL 发布包即可）
+
+**步骤**
+
+1. 按上游 [5-Step Quick Start](#5-step-quick-start) 准备好 `Larp\` 文件夹并能正常进游戏。
+2. 关闭游戏。
+3. 克隆或下载本仓库，在仓库根目录运行上面的迁移命令，`-OutputPath` 指向自己的 `Larp\controls.ini`。
+4. 启动 `series-s.cmd` / `series-x.cmd`，等顶部的着色器编译进度条走到 100%（编译完成前键鼠输入是被有意屏蔽的）。
+5. 在游戏窗口内**左键单击**以捕获鼠标，然后验证键位。
+
+## 原始项目来源
+
+| 项目 | 地址 | 许可证 |
+|---|---|---|
+| larp（本 fork 的直接上游） | <https://github.com/gamingwithhomie/larp> | GPL-3.0-or-later |
+| VIctory | <https://github.com/Marvisak/VIctory> | GPL-3.0-or-later |
+| Darner | <https://github.com/tyr0nsur/Darner> | GPL-3.0-or-later |
+| 本 fork | <https://github.com/1aidzz/larp> | GPL-3.0-or-later |
+
+本 fork 基于上游 `main` 分支的提交 `1cb294f`（`feat(input): default LARP_MOUSE_CAMERA to direct 1:1 camera when MnK is enabled`）创建。本次增量只向上游仓库的 `main` 之上追加了 3 个提交，未向上游提交 Pull Request。
+
+## 第三方资源来源与许可证声明
+
+- 本次增量**未引入任何第三方代码、库、素材或二进制文件**。
+- 迁移脚本的键名白名单与丢弃规则，是对照本仓库内 `crates/larp-hle/src/modules/gameinput/mouse.rs` 的 `build_bindings` / `parse_vk` 与 `apply_driving_overrides` 的实际行为自行实现的，**未复制该文件的代码**。
+- `tools/bindings-migrate/fixtures/victory-nvidia-bindings.ini` 是参与者本机 `%LOCALAPPDATA%\victory\bindings.ini` 的键位表，内容只有按键名与按键值（21 行），**不含任何游戏文件、密钥、账号信息或个人隐私数据**。
+- 本仓库不含任何游戏文件、游戏代码或游戏素材，larp 上游同样不含。使用者需自备游戏副本。
+- 本次增量沿用上游许可证 **GPL-3.0-or-later**，见 [LICENSE](LICENSE)。
+
+## AI 工具使用声明
+
+本次增量在 AI 编程助手（Qoder，底层模型为 Claude）的协助下完成，具体分工如下。
+
+**AI 助手承担的工作**
+
+- 阅读并核对 `crates/larp-hle/src/modules/gameinput/mouse.rs` 与 `crates/larp-hle/src/vehicle.rs` 的源码，确认 larp 实际接受的键名、多键值语义、`parse_vk` 的键名表，以及 `keyboard_driving` 的开关与 build 校验逻辑。
+- 编写 `migrate-bindings.ps1` 及其 16 项自检断言。
+- 撰写 `tools/bindings-migrate/README.md`、`docs/controls-and-input.md` 的新增一节，以及本说明。
+- 在参与者本机生成并调整 `Larp\controls.ini`。
+
+**参与者承担的工作**
+
+- 确定改进点与范围：选择“键位迁移”作为本次开源改进的内容，并决定改动只落在文档与独立工具上，不改上游 Rust 源码。
+- 提供真实的 VIctory-NVIDIA `bindings.ini` 作为样例与验证输入。
+- 在本机 larp v1.1.6 上实际运行迁移结果并进游戏验证键位，据此反馈问题（例如发现 `W` / `S` 在车里没有充当油门 / 刹车、`Shift` 实际按下的是 A 键），并确认修复。
+- 决定本次不向上游提交 Pull Request，只更新自己的 fork。
+
+**核心设计决策**（迁移哪三项、为何丢弃、如何避免覆盖已有 `controls.ini`、是否向上游提 PR）由参与者与 AI 讨论后由参与者确认。
+
+**已验证与未验证**
+
+- 已验证：`-SelfCheck` 16 项断言全部通过（Windows 10 22H2，Windows PowerShell 5.1）；迁移生成的 `controls.ini` 在本机 larp v1.1.6 上被正确读取，键位按预期生效。
+- 未验证：迁移脚本未在 PowerShell 7、Linux / macOS 或其他 larp 版本上运行过；本次增量不涉及 Rust 代码，因此未运行 `cargo test --workspace`。
+
