@@ -158,6 +158,14 @@ Licensed under **GPL-3.0-or-later**. See [LICENSE](LICENSE).
 
 [larp](https://github.com/gamingwithhomie/larp) 是 [VIctory](https://github.com/Marvisak/VIctory) 的社区增强 fork，一个让 Xbox Series 主机游戏在 Windows 上原生运行的兼容层（游戏文件由用户自备）。本仓库是参与者（GitHub: `1aidzz`）的个人 fork，用于提交一次小范围的增量改进：**把 VIctory / Darner 启动器的键位配置迁移到 larp 的 `controls.ini`**。
 
+## 演示视频
+
+**[Release `demo-controls`](https://github.com/1aidzz/larp/releases/tag/demo-controls)** 附有本次改动的演示录屏，展示从 VIctory-NVIDIA 的 `bindings.ini` 迁移出 `Larp\controls.ini` 的过程，以及迁移后在游戏里生效的键位。
+
+视频作为 Release 资产提供，而不是提交进代码树，有两个原因：GitHub 对 `git push` 的单个文件有 100 MiB 硬限制；上游 [CONTRIBUTING.md](CONTRIBUTING.md) 第 7 条要求仓库零二进制文件，而 88 MiB 的录屏一旦提交就会永久留在 git 历史里。
+
+录屏包含游戏画面，仅作为本次活动的功能证明，不属于项目内容，也不构成游戏文件或素材的分发。本仓库（含 Release 资产）不含任何可运行的游戏文件、游戏代码或游戏素材。
+
 ## 功能说明（本次增量）
 
 ### 增量文件清单
