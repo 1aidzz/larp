@@ -4,6 +4,8 @@
 [![Latest Release](https://img.shields.io/github/v/release/gamingwithhomie/larp?label=latest%20stable)](https://github.com/gamingwithhomie/larp/releases/latest)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
+> **本 fork 的演示视频（学院开源改进项目提交材料）：** **[Release `demo-controls`](https://github.com/1aidzz/larp/releases/tag/demo-controls)** — 键位迁移过程与迁移后在游戏里生效的键位。改动说明见文末 **[附录：本仓库的增量贡献](#附录本仓库的增量贡献学院活动提交说明)**。仓库首页右栏的 **Releases** 区块，或直接访问 **[https://github.com/1aidzz/larp/releases](https://github.com/1aidzz/larp/releases)**。
+
 A modified version of [VIctory](https://github.com/Marvisak/VIctory), a
 compatibility layer that runs an Xbox Series title natively on Windows from
 files the user supplies.
