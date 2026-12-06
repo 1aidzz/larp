@@ -274,6 +274,6 @@ larp 每次启动都会读取 `controls.ini`；游戏内编辑器（`F10 → Con
 
 **已验证与未验证**
 
-- 已验证：`-SelfCheck` 16 项断言全部通过（Windows 10 22H2，Windows PowerShell 5.1）；迁移生成的 `controls.ini` 在本机 larp v1.1.6 上被正确读取，键位按预期生效。
+- 已验证：`-SelfCheck` 16 项断言全部通过（Windows 10 22H2，Windows PowerShell 5.1）；脚本生成的 `controls.ini` 被本机 larp v1.1.6 正确读取，键位生效。参与者本机实际使用的 `Larp\controls.ini` 是在脚本输出之上再按个人习惯手工调整的（例如把 A 键改到空格、X 键改到键盘 X、右扳机的键盘后备键改到 C、Shift 放在 L3），这些个人键位调整**不属于本次增量，未提交到本仓库**。
 - 未验证：迁移脚本未在 PowerShell 7、Linux / macOS 或其他 larp 版本上运行过；本次增量不涉及 Rust 代码，因此未运行 `cargo test --workspace`。
 
