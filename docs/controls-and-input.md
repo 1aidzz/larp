@@ -49,6 +49,29 @@ Both need build 1.0.2.1 (checked at start) and change nothing when left off.
 1. Copy [`docs/controls.example.ini`](controls.example.ini) into your main **`Larp\`** folder and rename it to **`controls.ini`** (next to `options.ini`).
 2. Edit any key or sensitivity value and restart the game.
 
+### Migrating a VIctory / Darner `bindings.ini`
+`controls.ini` accepts the VIctory / Darner `bindings.ini` key names as they are — `A`, `B`, `X`, `Y`, `LB`, `RB`, `LS`, `RS`, `Menu`, `View`, `DpadUp`, `MoveUp`, ... — including comma-separated multi-key values such as `A = Shift, Enter`. So a `bindings.ini` can be copied to `Larp\controls.ini` and it mostly just works.
+
+Three things in a typical `bindings.ini` do **not** carry over, and none of them is obvious from the file alone:
+
+| In `bindings.ini` | Why it does not carry over |
+|---|---|
+| `Sensitivity = 0.135` | VIctory measures sensitivity as stick deflection per cursor pixel over an 8 ms polling interval. larp's `sensitivity` is a plain multiplier where `1.0` is full stick deflection at about 800 counts per second. The number means something else. Tune it in game with `[` / `]`, or in `F10 → Controls`. |
+| `RT = Mouse1` / `LT = Mouse2` | larp already claims the left / right mouse buttons for the right / left trigger whenever the mouse is captured, and keeps `shoot_key` / `aim_key` as keyboard fallbacks. Binding a trigger to a mouse button replaces those fallbacks with a mouse button, leaving no keyboard trigger key. With `keyboard_driving = 1` it also stops the mouse from accelerating or braking, because the driving override reads the trigger key from the keyboard only. |
+| Driving with `W` / `S` | Not a key binding. VIctory did it without a switch; larp gates it behind `keyboard_driving = 1` (see [Optional Vehicle Controls](#optional-vehicle-controls-off-by-default)). Without it, `W` / `S` only push the left stick in a car. |
+
+[`tools/bindings-migrate/migrate-bindings.ps1`](../tools/bindings-migrate/README.md) does the translation and writes the reason for every dropped line into the output file as comments:
+
+```powershell
+.\tools\bindings-migrate\migrate-bindings.ps1 `
+    -InputPath "$env:LOCALAPPDATA\victory\bindings.ini" `
+    -OutputPath "C:\path\to\Larp\controls.ini" -KeyboardDriving
+```
+
+It passes key names through unchanged, drops anything larp's parser would not understand instead of writing it silently, and refuses to overwrite an existing `controls.ini` without `-Force`.
+
+One naming trap worth knowing: `a` is the A button and `ls` is the left stick click, so `A = Shift` presses A while `LS = Shift` presses L3. If sprint lives on L3 in your game, `A = Shift` is not what you want.
+
 ### Showing PC Key-Cap Button Prompts In-Game
 With `LARP_PROMPTS=auto` (the default) key caps are chosen at start when `LARP_CONTROLS=mnk` is set or no controller is connected. To force them anyway (for example with a pad plugged in), set in `Larp\bin\launch.ps1`:
 ```powershell
